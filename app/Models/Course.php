@@ -45,6 +45,11 @@ class Course extends Model
         return $this->hasMany(Application::class);
     }
 
+    public function commissionStructure()
+    {
+        return $this->hasOne(CommissionStructure::class);
+    }
+
     // Scopes
     public function scopeActive($query)
     {

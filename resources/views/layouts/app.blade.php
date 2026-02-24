@@ -171,12 +171,17 @@
     <nav class="navbar">
         <a href="/" class="navbar-brand">🎓 EduSetu</a>
         <div class="navbar-right">
-            <span class="navbar-user">{{ Auth::user()->name }}</span>
-            <span class="navbar-role">{{ Auth::user()->role }}</span>
-            <form method="POST" action="{{ route('logout') }}" style="display:inline;">
-                @csrf
-                <button type="submit" class="btn-logout">Logout</button>
-            </form>
+            @if(Auth::check())
+                <span class="navbar-user">{{ Auth::user()->name }}</span>
+                <span class="navbar-role">{{ Auth::user()->role }}</span>
+                <form method="POST" action="{{ route('logout') }}" style="display:inline;">
+                    @csrf
+                    <button type="submit" class="btn-logout">Logout</button>
+                </form>
+            @else
+                <a href="/login" class="btn-login">Login</a>
+                <a href="/register" class="btn-register">Register</a>
+            @endif
         </div>
     </nav>
 

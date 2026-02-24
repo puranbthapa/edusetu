@@ -194,6 +194,13 @@
                                     <div style="font-weight: 800; font-size: 1rem; color: var(--primary);">{{ $course->currency }} {{ number_format($course->tuition_fee) }}</div>
                                     <div style="font-size: 0.65rem; color: var(--gray-400);">tuition fee</div>
                                 @endif
+                                @if(isset($courseCommissions[$course->id]))
+                                    @php $comm = $courseCommissions[$course->id]; @endphp
+                                    <div style="margin-top: 0.4rem; padding: 0.3rem 0.6rem; background: linear-gradient(135deg, #ecfdf5, #d1fae5); border-radius: 6px; border: 1px solid #a7f3d0;">
+                                        <div style="font-weight: 700; font-size: 0.88rem; color: #059669;">💰 {{ $course->currency ?? 'NPR' }} {{ number_format($comm['amount']) }}</div>
+                                        <div style="font-size: 0.62rem; color: #6ee7b7; font-weight: 500;">commission ({{ $comm['display'] }})</div>
+                                    </div>
+                                @endif
                             </div>
                         </div>
                     </div>
@@ -311,6 +318,47 @@
             </div>
         </div>
         @endif
+
+        {{-- Commission Info Card --}}
+        <div class="card" style="border-left: 3px solid #10b981;">
+            <div class="card-header">
+                <h3 class="card-title">💰 Commission Info</h3>
+            </div>
+            <div class="card-body">
+                @if($defaultCommission)
+                    <div style="padding: 0.75rem; background: linear-gradient(135deg, #ecfdf5, #d1fae5); border-radius: 8px; margin-bottom: 0.75rem;">
+                        <div style="font-size: 0.72rem; color: #059669; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 0.15rem;">Default Rate</div>
+                        <div style="font-size: 1.25rem; font-weight: 800; color: #047857;">{{ $defaultCommission->getDisplayLabel() }}</div>
+                        <div style="font-size: 0.72rem; color: #6ee7b7;">{{ $defaultCommission->type === 'percentage' ? 'of tuition fee per enrollment' : 'flat per enrollment' }}</div>
+                    </div>
+                @else
+                    <div style="padding: 0.75rem; background: var(--gray-50); border-radius: 8px; margin-bottom: 0.75rem;">
+                        <div style="font-size: 0.82rem; color: var(--gray-400); text-align: center;">No default commission set</div>
+                    </div>
+                @endif
+
+                @php
+                    $coursesWithCommission = collect($courseCommissions)->count();
+                    $totalPotential = collect($courseCommissions)->sum('amount');
+                @endphp
+                <div style="display: flex; flex-direction: column; gap: 0.5rem; font-size: 0.82rem;">
+                    <div style="display: flex; justify-content: space-between; padding-bottom: 0.4rem; border-bottom: 1px solid var(--gray-100);">
+                        <span style="color: var(--gray-500);">Courses with Commission</span>
+                        <span style="font-weight: 700; color: var(--primary);">{{ $coursesWithCommission }} / {{ $courses->count() }}</span>
+                    </div>
+                    @if($coursesWithCommission > 0)
+                    <div style="display: flex; justify-content: space-between;">
+                        <span style="color: var(--gray-500);">Avg. Commission/Student</span>
+                        <span style="font-weight: 700; color: #059669;">NPR {{ number_format($totalPotential / max($coursesWithCommission, 1)) }}</span>
+                    </div>
+                    @endif
+                </div>
+
+                <div style="margin-top: 0.75rem; padding: 0.5rem; background: #fffbeb; border: 1px solid #fde68a; border-radius: 6px; font-size: 0.72rem; color: #92400e; line-height: 1.5;">
+                    💡 Commission is earned when a student you place reaches <strong>Fees Paid</strong> or <strong>Registered</strong> status.
+                </div>
+            </div>
+        </div>
 
         {{-- Quick Apply --}}
         @if($acceptedStudents->count() > 0 && $courses->count() > 0)

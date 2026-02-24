@@ -6,21 +6,26 @@ use App\Models\College;
 use App\Models\Course;
 use App\Services\ConsultancyService;
 use App\Services\ApplicationService;
+use App\Services\CommissionService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
 
 class ConsultancyController extends Controller
 {
     protected $consultancyService;
     protected $applicationService;
+    protected $commissionService;
 
     public function __construct(
         ConsultancyService $consultancyService,
-        ApplicationService $applicationService
+        ApplicationService $applicationService,
+        CommissionService $commissionService
     ) {
         $this->middleware('auth');
         $this->consultancyService = $consultancyService;
         $this->applicationService = $applicationService;
+        $this->commissionService = $commissionService;
     }
 
     /**
@@ -156,14 +161,23 @@ class ConsultancyController extends Controller
             abort(403, 'You do not have permission to submit applications for this student.');
         }
 
-        $application = $this->applicationService->submitApplication(
-            $validated,
-            $consultancy->id,
-            Auth::id()
-        );
-
-        return redirect()->route('consultancy.applications')
-            ->with('success', 'Application submitted successfully. Application Number: ' . $application->application_number);
+        try {
+            $application = $this->applicationService->submitApplication(
+                $validated,
+                $consultancy->id,
+                Auth::id()
+            );
+            return redirect()->route('consultancy.applications')
+                ->with('success', 'Application submitted successfully. Application Number: ' . $application->application_number);
+        } catch (\Exception $e) {
+            // Show user-friendly error for duplicate application
+            $message = $e->getMessage();
+            if (strpos($message, 'already exists') !== false) {
+                return redirect()->back()
+                    ->with('error', 'You have already submitted an application for this course. Please check your application status or contact support if you need to reapply.');
+            }
+            return redirect()->back()->with('error', $message);
+        }
     }
 
     /**
@@ -311,8 +325,229 @@ class ConsultancyController extends Controller
         // Accepted students from this consultancy
         $acceptedStudents = $this->consultancyService->getAcceptedStudents($consultancy->id);
 
+        // Resolve commission per course so consultancy can see earning potential
+        $courseCommissions = [];
+        foreach ($courses as $course) {
+            $structure = $this->commissionService->resolveStructure($college->id, $course->id);
+            if ($structure) {
+                $amount = $structure->calculateCommission($course->tuition_fee ?? 0);
+                $courseCommissions[$course->id] = [
+                    'structure' => $structure,
+                    'amount' => $amount,
+                    'display' => $structure->getDisplayLabel(),
+                ];
+            }
+        }
+
+        // College default commission (for display)
+        $defaultCommission = \App\Models\CommissionStructure::where('college_id', $college->id)
+            ->whereNull('course_id')
+            ->where('is_active', true)
+            ->first();
+
         return view('consultancy.view-college', compact(
-            'college', 'courses', 'myApplications', 'levelCounts', 'feeRange', 'consultancy', 'acceptedStudents'
+            'college', 'courses', 'myApplications', 'levelCounts', 'feeRange',
+            'consultancy', 'acceptedStudents', 'courseCommissions', 'defaultCommission'
         ));
+    }
+
+    // ─────────────────────────────────────────────
+    // COMMISSION EARNINGS
+    // ─────────────────────────────────────────────
+
+    /**
+     * View commission earnings dashboard
+     */
+    public function commissions(Request $request)
+    {
+        $consultancy = Auth::user()->consultancy;
+        $status = $request->query('status');
+        $payments = $this->commissionService->getConsultancyPayments($consultancy->id, $status);
+        $stats = $this->commissionService->getConsultancyStats($consultancy->id);
+
+        return view('consultancy.commissions', compact('payments', 'stats', 'status', 'consultancy'));
+    }
+
+    /**
+     * Dispute a commission payment
+     */
+    public function disputeCommission(Request $request, $id)
+    {
+        $consultancy = Auth::user()->consultancy;
+
+        $validated = $request->validate([
+            'reason' => 'required|string|max:500',
+        ]);
+
+        $this->commissionService->disputePayment($id, $consultancy->id, $validated['reason']);
+
+        return redirect()->back()->with('success', 'Commission payment disputed. Admin will review.');
+    }
+
+    // ─────────────────────────────────────────────
+    // PROFILE SETTINGS
+    // ─────────────────────────────────────────────
+
+    public function profileSettings()
+    {
+        $consultancy = Auth::user()->consultancy;
+        if (!$consultancy) {
+            abort(404, 'No consultancy profile found for this account.');
+        }
+
+        return view('consultancy.profile-settings', compact('consultancy'));
+    }
+
+    public function updateProfile(Request $request)
+    {
+        $consultancy = Auth::user()->consultancy;
+
+        $validated = $request->validate([
+            'company_name' => 'required|string|max:255',
+            'slug' => ['required', 'string', 'max:100', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/', 'unique:consultancies,slug,' . $consultancy->id],
+            'description' => 'nullable|string|max:5000',
+            'email' => 'required|email|unique:consultancies,email,' . $consultancy->id,
+            'phone' => 'required|string|max:20',
+            'address' => 'required|string|max:500',
+            'city' => 'required|string|max:100',
+            'website' => 'nullable|url|max:255',
+            'registration_number' => 'required|string|max:100|unique:consultancies,registration_number,' . $consultancy->id,
+            'established_year' => 'nullable|string|max:10',
+            'services_offered' => 'nullable|string|max:2000',
+            'destination_countries' => 'nullable|string',
+        ], [
+            'slug.regex' => 'The slug must contain only lowercase letters, numbers, and hyphens.',
+            'slug.unique' => 'This slug is already taken by another consultancy.',
+        ]);
+
+        if (!empty($validated['destination_countries'])) {
+            $validated['destination_countries'] = array_map('trim', explode(',', $validated['destination_countries']));
+        } else {
+            $validated['destination_countries'] = [];
+        }
+
+        $consultancy->update($validated);
+
+        return redirect()->route('consultancy.profile')
+            ->with('success', 'Profile updated successfully.');
+    }
+
+    public function updateLogo(Request $request)
+    {
+        $consultancy = Auth::user()->consultancy;
+
+        $request->validate([
+            'logo' => 'required|image|mimes:jpeg,png,jpg,gif,svg,webp|max:2048',
+        ]);
+
+        if ($consultancy->logo && Storage::disk('public')->exists($consultancy->logo)) {
+            Storage::disk('public')->delete($consultancy->logo);
+        }
+
+        $path = $request->file('logo')->store('consultancies/logos', 'public');
+        $consultancy->update(['logo' => $path]);
+
+        return redirect()->route('consultancy.profile')
+            ->with('success', 'Logo updated successfully.');
+    }
+
+    public function updateThumbnail(Request $request)
+    {
+        $consultancy = Auth::user()->consultancy;
+
+        $request->validate([
+            'thumbnail' => 'required|image|mimes:jpeg,png,jpg,gif,webp|max:5120',
+        ]);
+
+        if ($consultancy->thumbnail && Storage::disk('public')->exists($consultancy->thumbnail)) {
+            Storage::disk('public')->delete($consultancy->thumbnail);
+        }
+
+        $path = $request->file('thumbnail')->store('consultancies/thumbnails', 'public');
+        $consultancy->update(['thumbnail' => $path]);
+
+        return redirect()->route('consultancy.profile')
+            ->with('success', 'Thumbnail photo updated successfully.');
+    }
+
+    public function addYoutubeVideo(Request $request)
+    {
+        $consultancy = Auth::user()->consultancy;
+
+        $request->validate([
+            'youtube_url' => ['required', 'url', 'regex:/^(https?:\/\/)?(www\.)?(youtube\.com|youtu\.be)\/.+$/i'],
+            'video_title' => 'nullable|string|max:255',
+        ]);
+
+        $videos = $consultancy->youtube_videos ?? [];
+        $videos[] = [
+            'url' => $request->youtube_url,
+            'title' => $request->video_title ?? 'Untitled Video',
+            'added_at' => now()->toDateTimeString(),
+        ];
+
+        $consultancy->update(['youtube_videos' => $videos]);
+
+        return redirect()->route('consultancy.profile')
+            ->with('success', 'YouTube video added successfully.');
+    }
+
+    public function removeYoutubeVideo($index)
+    {
+        $consultancy = Auth::user()->consultancy;
+
+        $videos = $consultancy->youtube_videos ?? [];
+        if (isset($videos[$index])) {
+            array_splice($videos, $index, 1);
+            $consultancy->update(['youtube_videos' => $videos]);
+        }
+
+        return redirect()->route('consultancy.profile')
+            ->with('success', 'YouTube video removed.');
+    }
+
+    public function uploadDocument(Request $request)
+    {
+        $consultancy = Auth::user()->consultancy;
+
+        $request->validate([
+            'document' => 'required|file|mimes:pdf,doc,docx,jpg,jpeg,png|max:10240',
+            'document_title' => 'required|string|max:255',
+            'document_type' => 'nullable|string|max:100',
+        ]);
+
+        $path = $request->file('document')->store('consultancies/documents', 'public');
+
+        $documents = $consultancy->documents ?? [];
+        $documents[] = [
+            'path' => $path,
+            'title' => $request->document_title,
+            'type' => $request->document_type ?? 'General',
+            'original_name' => $request->file('document')->getClientOriginalName(),
+            'size' => $request->file('document')->getSize(),
+            'uploaded_at' => now()->toDateTimeString(),
+        ];
+
+        $consultancy->update(['documents' => $documents]);
+
+        return redirect()->route('consultancy.profile')
+            ->with('success', 'Document uploaded successfully.');
+    }
+
+    public function removeDocument($index)
+    {
+        $consultancy = Auth::user()->consultancy;
+
+        $documents = $consultancy->documents ?? [];
+        if (isset($documents[$index])) {
+            if (Storage::disk('public')->exists($documents[$index]['path'])) {
+                Storage::disk('public')->delete($documents[$index]['path']);
+            }
+            array_splice($documents, $index, 1);
+            $consultancy->update(['documents' => $documents]);
+        }
+
+        return redirect()->route('consultancy.profile')
+            ->with('success', 'Document removed.');
     }
 }

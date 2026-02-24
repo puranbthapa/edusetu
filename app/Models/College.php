@@ -23,7 +23,13 @@ class College extends Model
         'country',
         'website',
         'logo',
+        'thumbnail',
         'facilities',
+        'youtube_videos',
+        'documents',
+        'established_year',
+        'affiliation',
+        'college_type',
         'verification_status',
         'verified_at',
         'verified_by',
@@ -31,6 +37,8 @@ class College extends Model
 
     protected $casts = [
         'facilities' => 'array',
+        'youtube_videos' => 'array',
+        'documents' => 'array',
         'verified_at' => 'datetime',
     ];
 
@@ -64,6 +72,24 @@ class College extends Model
     public function verifiedBy()
     {
         return $this->belongsTo(User::class, 'verified_by');
+    }
+
+    public function commissionStructures()
+    {
+        return $this->hasMany(CommissionStructure::class);
+    }
+
+    public function commissionPayments()
+    {
+        return $this->hasMany(CommissionPayment::class);
+    }
+
+    /**
+     * Get the default commission structure (applies to all courses unless overridden)
+     */
+    public function defaultCommission()
+    {
+        return $this->hasOne(CommissionStructure::class)->whereNull('course_id')->where('is_active', true);
     }
 
     // Helper methods

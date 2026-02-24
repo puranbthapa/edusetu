@@ -121,6 +121,25 @@ Visit: `http://localhost:8000`
 | College | college@example.com | password |
 | Student | student@example.com | password |
 
+
+
+---
+
+## 🏦 Commission Management
+
+- **Admin Dashboard:** Admins can view and manage commission rates for each college.
+- **Per-College Commission:** The commission rate (percentage or fixed) set by each college is visible to Admins, allowing oversight and adjustment if needed.
+- **Commission Tables:** Commission structures and payments are tracked in dedicated tables (`commission_structures`, `commission_payments`).
+- **Visibility:** Admins can audit commission agreements and see historical changes per college.
+
+Database seeded successfully. Here's what was created:
+
+Role	Count	Sample Login	Password
+Admin	3	admin@edusetu.com	admin123
+Consultancy	10	consultancy@example.com	password
+College	10	college@example.com	password
+Student	12	student@example.com	password
+
 **⚠️ Change these passwords in production!**
 
 ---

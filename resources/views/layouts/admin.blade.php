@@ -5,17 +5,46 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Admin') — EduSetu Admin</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        sidebar: { DEFAULT: '#0f172a', light: '#1e293b', lighter: '#334155' },
+                        brand: { DEFAULT: '#6366f1', light: '#818cf8', dark: '#4f46e5', bg: '#eef2ff' }
+                    }
+                }
+            }
+        }
+    </script>
     <style>
-        /* ===== Reset & Base ===== */
-        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f1f5f9; color: #1e293b; line-height: 1.5; }
-        a { text-decoration: none; }
-        ul { list-style: none; }
+        /* Scrollbar */
+        .sidebar-scroll::-webkit-scrollbar { width: 4px; }
+        .sidebar-scroll::-webkit-scrollbar-track { background: transparent; }
+        .sidebar-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 4px; }
+        .sidebar-scroll::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.2); }
+
+        /* Sidebar transition */
+        .sidebar-nav-link { transition: all 0.15s ease; }
+        .sidebar-nav-link:hover { background: rgba(255,255,255,0.06); }
+        .sidebar-nav-link.active { background: rgba(99,102,241,0.15); border-left-color: #6366f1; }
+
+        /* Animations */
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-fade-in { animation: fadeInUp 0.3s ease-out forwards; }
+
+        /* ===================================================================
+           BACKWARD COMPATIBLE CSS CLASSES
+           These classes are used by other admin views (verification-queue,
+           applications, users, colleges, consultancies, audit-logs, etc.)
+           DO NOT REMOVE — they ensure all admin pages continue to work.
+        =================================================================== */
 
         /* ===== CSS Variables ===== */
         :root {
             --sidebar-width: 260px;
-            --sidebar-bg: linear-gradient(180deg, #0f172a 0%, #1e293b 50%, #334155 100%);
             --primary: #6366f1;
             --primary-light: #eef2ff;
             --primary-dark: #4f46e5;
@@ -50,80 +79,6 @@
             --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.07), 0 2px 4px -2px rgba(0,0,0,0.05);
             --shadow-lg: 0 10px 15px -3px rgba(0,0,0,0.08), 0 4px 6px -4px rgba(0,0,0,0.04);
         }
-
-        /* ===== Layout ===== */
-        .layout { display: flex; min-height: 100vh; }
-        .sidebar {
-            width: var(--sidebar-width); background: var(--sidebar-bg);
-            display: flex; flex-direction: column; position: fixed;
-            top: 0; left: 0; bottom: 0; z-index: 50; overflow-y: auto;
-        }
-        .main { margin-left: var(--sidebar-width); flex: 1; display: flex; flex-direction: column; min-height: 100vh; }
-        .topbar {
-            background: #fff; padding: 1rem 2rem; display: flex; justify-content: space-between;
-            align-items: center; border-bottom: 1px solid var(--gray-200); position: sticky; top: 0; z-index: 40;
-        }
-        .topbar-left h1 { font-size: 1.15rem; font-weight: 700; color: var(--gray-800); }
-        .topbar-left p { font-size: 0.78rem; color: var(--gray-400); margin-top: 0.1rem; }
-        .topbar-right { display: flex; align-items: center; gap: 0.75rem; font-size: 0.82rem; color: var(--gray-500); }
-        .btn-logout { background: none; border: 1px solid var(--gray-200); padding: 0.35rem 0.85rem; border-radius: var(--radius-sm); font-size: 0.78rem; color: var(--gray-500); cursor: pointer; transition: all 0.15s; }
-        .btn-logout:hover { border-color: var(--danger); color: var(--danger); }
-        .content { padding: 1.5rem 2rem; flex: 1; }
-
-        /* ===== Sidebar ===== */
-        .sidebar-brand {
-            padding: 1.25rem 1.25rem; display: flex; align-items: center; gap: 0.75rem;
-            border-bottom: 1px solid rgba(255,255,255,0.08);
-        }
-        .sidebar-brand-icon {
-            width: 38px; height: 38px; background: rgba(99,102,241,0.2);
-            border-radius: var(--radius-sm); display: flex; align-items: center;
-            justify-content: center; font-size: 1.2rem;
-        }
-        .sidebar-brand-text { color: #fff; font-weight: 700; font-size: 1.1rem; letter-spacing: -0.3px; }
-        .sidebar-brand-sub { color: rgba(255,255,255,0.5); font-size: 0.72rem; }
-
-        .sidebar-nav { padding: 0.75rem 0; flex: 1; }
-        .sidebar-section { margin-bottom: 0.5rem; }
-        .sidebar-section-title {
-            padding: 0.5rem 1.25rem 0.25rem; font-size: 0.65rem; font-weight: 700;
-            text-transform: uppercase; letter-spacing: 0.08em; color: rgba(255,255,255,0.35);
-        }
-        .sidebar-link {
-            display: flex; align-items: center; gap: 0.6rem; padding: 0.55rem 1.25rem;
-            font-size: 0.82rem; color: rgba(255,255,255,0.6); transition: all 0.15s;
-            border-left: 3px solid transparent;
-        }
-        .sidebar-link:hover { background: rgba(255,255,255,0.06); color: #fff; }
-        .sidebar-link.active {
-            background: rgba(99,102,241,0.15); color: #fff;
-            border-left-color: var(--primary);
-        }
-        .sidebar-link .icon { font-size: 1.05rem; width: 22px; text-align: center; }
-
-        .badge-count {
-            margin-left: auto; background: var(--danger); color: #fff;
-            font-size: 0.65rem; font-weight: 700; padding: 0.1rem 0.45rem;
-            border-radius: 10px; min-width: 20px; text-align: center;
-        }
-        .badge-count-muted {
-            margin-left: auto; background: rgba(255,255,255,0.12); color: rgba(255,255,255,0.5);
-            font-size: 0.65rem; font-weight: 600; padding: 0.1rem 0.45rem;
-            border-radius: 10px; min-width: 20px; text-align: center;
-        }
-
-        .sidebar-footer {
-            padding: 1rem 1.25rem; border-top: 1px solid rgba(255,255,255,0.08);
-        }
-        .sidebar-user-info { display: flex; align-items: center; gap: 0.65rem; }
-        .sidebar-user-avatar {
-            width: 34px; height: 34px; border-radius: 50%;
-            background: rgba(99,102,241,0.3); color: #fff;
-            display: flex; align-items: center; justify-content: center;
-            font-weight: 700; font-size: 0.75rem;
-        }
-        .sidebar-user-name { color: #fff; font-size: 0.82rem; font-weight: 600; }
-        .sidebar-user-role { font-size: 0.7rem; color: rgba(255,255,255,0.45); }
 
         /* ===== Cards ===== */
         .card {
@@ -169,10 +124,19 @@
         .badge-purple { background: var(--purple-light); color: #5b21b6; }
         .badge-teal { background: var(--teal-light); color: #0f766e; }
         .badge-pink { background: var(--pink-light); color: #9d174d; }
-
         .badge-dot::before {
             content: ''; width: 6px; height: 6px; border-radius: 50%;
             background: currentColor; display: inline-block;
+        }
+        .badge-count {
+            margin-left: auto; background: var(--danger); color: #fff;
+            font-size: 0.65rem; font-weight: 700; padding: 0.1rem 0.45rem;
+            border-radius: 10px; min-width: 20px; text-align: center;
+        }
+        .badge-count-muted {
+            margin-left: auto; background: rgba(255,255,255,0.12); color: rgba(255,255,255,0.5);
+            font-size: 0.65rem; font-weight: 600; padding: 0.1rem 0.45rem;
+            border-radius: 10px; min-width: 20px; text-align: center;
         }
 
         /* ===== Buttons ===== */
@@ -294,7 +258,7 @@
         .progress-bar { height: 8px; background: var(--gray-200); border-radius: 4px; overflow: hidden; }
         .progress-bar-fill { height: 100%; border-radius: 4px; transition: width 0.5s; }
 
-        /* ===== Entity Card (for list items) ===== */
+        /* ===== Entity Row ===== */
         .entity-row {
             padding: 1rem 1.25rem; border-bottom: 1px solid var(--gray-100);
             display: flex; align-items: flex-start; gap: 1rem; transition: background 0.15s;
@@ -308,17 +272,10 @@
         }
 
         /* ===== Misc ===== */
-        .text-muted { color: var(--gray-400); }
-        .text-sm { font-size: 0.82rem; }
-        .text-xs { font-size: 0.72rem; }
+        .text-muted { color: var(--gray-400) !important; }
         .fw-600 { font-weight: 600; }
         .fw-700 { font-weight: 700; }
-        .mt-0 { margin-top: 0; }
-        .mt-1 { margin-top: 0.5rem; }
-        .mt-2 { margin-top: 1rem; }
-        .mb-0 { margin-bottom: 0; }
-        .mb-1 { margin-bottom: 0.5rem; }
-        .mb-2 { margin-bottom: 1rem; }
+        .mt-0 { margin-top: 0 !important; }
         .hidden { display: none; }
         .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .divider { border: none; border-top: 1px solid var(--gray-100); margin: 1rem 0; }
@@ -344,12 +301,9 @@
             .stats-row { grid-template-columns: repeat(3, 1fr); }
         }
         @media (max-width: 1024px) {
-            .sidebar { transform: translateX(-100%); }
-            .main { margin-left: 0; }
             .stats-row { grid-template-columns: repeat(2, 1fr); }
             .grid-2, .grid-2-1, .grid-1-2, .grid-3, .grid-3-2 { grid-template-columns: 1fr; }
             .form-grid-2, .form-grid-3, .form-grid-4 { grid-template-columns: 1fr; }
-            .content { padding: 1.25rem 1rem; }
             .info-grid { grid-template-columns: 1fr; }
         }
         @media (max-width: 640px) {
@@ -357,15 +311,23 @@
         }
     </style>
 </head>
-<body>
-    <div class="layout">
-        {{-- Sidebar --}}
-        <aside class="sidebar">
-            <div class="sidebar-brand">
-                <div class="sidebar-brand-icon">🛡️</div>
+<body class="bg-slate-50 font-sans antialiased">
+    <div class="flex min-h-screen">
+
+        {{-- Mobile Overlay --}}
+        <div id="sidebarOverlay" class="fixed inset-0 bg-black/50 z-40 lg:hidden hidden" onclick="toggleSidebar()"></div>
+
+        {{-- ===== SIDEBAR ===== --}}
+        <aside id="sidebar" class="fixed top-0 left-0 bottom-0 w-64 bg-gradient-to-b from-slate-900 via-slate-800 to-slate-900 z-50 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-300 ease-in-out sidebar-scroll overflow-y-auto">
+
+            {{-- Brand --}}
+            <div class="px-5 py-4 border-b border-white/10 flex items-center gap-3">
+                <div class="w-9 h-9 rounded-lg bg-indigo-500/20 flex items-center justify-center">
+                    <svg class="w-5 h-5 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14l9-5-9-5-9 5 9 5z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14l9-5-9-5-9 5 9 5zm0 0l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14zm-4 6v-7.5l4-2.222"/></svg>
+                </div>
                 <div>
-                    <div class="sidebar-brand-text">EduSetu</div>
-                    <div class="sidebar-brand-sub">Admin Panel</div>
+                    <div class="text-white font-bold text-sm tracking-tight">EduSetu</div>
+                    <div class="text-white/40 text-[0.65rem] font-medium">Admin Panel</div>
                 </div>
             </div>
 
@@ -377,95 +339,176 @@
                 $totalUsers = \App\Models\User::count();
             @endphp
 
-            <nav class="sidebar-nav">
-                <div class="sidebar-section">
-                    <div class="sidebar-section-title">Overview</div>
-                    <a href="{{ route('admin.dashboard') }}" class="sidebar-link {{ request()->routeIs('admin.dashboard') ? 'active' : '' }}">
-                        <span class="icon">📊</span> Dashboard
+            {{-- Navigation --}}
+            <nav class="flex-1 py-4 px-3 space-y-6">
+                {{-- Overview --}}
+                <div>
+                    <div class="px-3 mb-2 text-[0.6rem] font-bold uppercase tracking-widest text-white/30">Overview</div>
+                    <a href="{{ route('admin.dashboard') }}" class="sidebar-nav-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-[0.82rem] {{ request()->routeIs('admin.dashboard') ? 'active bg-indigo-500/15 text-white border-l-0' : 'text-white/60 hover:text-white' }}">
+                        <i class="bi bi-grid-1x2-fill text-base w-5 text-center"></i>
+                        <span>Dashboard</span>
                     </a>
                 </div>
 
-                <div class="sidebar-section">
-                    <div class="sidebar-section-title">Verification</div>
-                    <a href="{{ route('admin.verification-queue') }}" class="sidebar-link {{ request()->routeIs('admin.verification-queue') ? 'active' : '' }}">
-                        <span class="icon">✅</span> Verification Queue
+                {{-- Verification --}}
+                <div>
+                    <div class="px-3 mb-2 text-[0.6rem] font-bold uppercase tracking-widest text-white/30">Verification</div>
+                    <a href="{{ route('admin.verification-queue') }}" class="sidebar-nav-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-[0.82rem] {{ request()->routeIs('admin.verification-queue') ? 'active bg-indigo-500/15 text-white' : 'text-white/60 hover:text-white' }}">
+                        <i class="bi bi-patch-check-fill text-base w-5 text-center"></i>
+                        <span>Verification Queue</span>
                         @if($totalPending > 0)
-                            <span class="badge-count">{{ $totalPending }}</span>
+                            <span class="ml-auto bg-red-500 text-white text-[0.6rem] font-bold px-1.5 py-0.5 rounded-full min-w-[20px] text-center">{{ $totalPending }}</span>
                         @endif
                     </a>
                 </div>
 
-                <div class="sidebar-section">
-                    <div class="sidebar-section-title">Institution Management</div>
-                    <a href="{{ route('admin.consultancies') }}" class="sidebar-link {{ request()->routeIs('admin.consultancies') || request()->routeIs('admin.consultancy.detail') ? 'active' : '' }}">
-                        <span class="icon">🏢</span> Consultancies
+                {{-- Institution Management --}}
+                <div>
+                    <div class="px-3 mb-2 text-[0.6rem] font-bold uppercase tracking-widest text-white/30">Institutions</div>
+                    <a href="{{ route('admin.consultancies') }}" class="sidebar-nav-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-[0.82rem] {{ request()->routeIs('admin.consultancies') || request()->routeIs('admin.consultancy.detail') ? 'active bg-indigo-500/15 text-white' : 'text-white/60 hover:text-white' }}">
+                        <i class="bi bi-building text-base w-5 text-center"></i>
+                        <span>Consultancies</span>
                     </a>
-                    <a href="{{ route('admin.colleges') }}" class="sidebar-link {{ request()->routeIs('admin.colleges') || request()->routeIs('admin.college.detail') ? 'active' : '' }}">
-                        <span class="icon">🏛️</span> Colleges
+                    <a href="{{ route('admin.colleges') }}" class="sidebar-nav-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-[0.82rem] {{ request()->routeIs('admin.colleges') || request()->routeIs('admin.college.detail') ? 'active bg-indigo-500/15 text-white' : 'text-white/60 hover:text-white' }}">
+                        <i class="bi bi-mortarboard-fill text-base w-5 text-center"></i>
+                        <span>Colleges</span>
                     </a>
                 </div>
 
-                <div class="sidebar-section">
-                    <div class="sidebar-section-title">Platform</div>
-                    <a href="{{ route('admin.applications') }}" class="sidebar-link {{ request()->routeIs('admin.applications') || request()->routeIs('admin.application.view') ? 'active' : '' }}">
-                        <span class="icon">📋</span> All Applications
+                {{-- Platform --}}
+                <div>
+                    <div class="px-3 mb-2 text-[0.6rem] font-bold uppercase tracking-widest text-white/30">Platform</div>
+                    <a href="{{ route('admin.applications') }}" class="sidebar-nav-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-[0.82rem] {{ request()->routeIs('admin.applications') || request()->routeIs('admin.application.view') ? 'active bg-indigo-500/15 text-white' : 'text-white/60 hover:text-white' }}">
+                        <i class="bi bi-file-earmark-text text-base w-5 text-center"></i>
+                        <span>Applications</span>
                         @if($totalApplications > 0)
-                            <span class="badge-count-muted">{{ $totalApplications }}</span>
+                            <span class="ml-auto bg-white/10 text-white/50 text-[0.6rem] font-semibold px-1.5 py-0.5 rounded-full min-w-[20px] text-center">{{ $totalApplications }}</span>
                         @endif
                     </a>
-                    <a href="{{ route('admin.users') }}" class="sidebar-link {{ request()->routeIs('admin.users') ? 'active' : '' }}">
-                        <span class="icon">👥</span> Users
-                        <span class="badge-count-muted">{{ $totalUsers }}</span>
+                    <a href="{{ route('admin.users') }}" class="sidebar-nav-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-[0.82rem] {{ request()->routeIs('admin.users') ? 'active bg-indigo-500/15 text-white' : 'text-white/60 hover:text-white' }}">
+                        <i class="bi bi-people-fill text-base w-5 text-center"></i>
+                        <span>Users</span>
+                        <span class="ml-auto bg-white/10 text-white/50 text-[0.6rem] font-semibold px-1.5 py-0.5 rounded-full min-w-[20px] text-center">{{ $totalUsers }}</span>
                     </a>
                 </div>
 
-                <div class="sidebar-section">
-                    <div class="sidebar-section-title">Monitoring</div>
-                    <a href="{{ route('admin.audit-logs') }}" class="sidebar-link {{ request()->routeIs('admin.audit-logs') ? 'active' : '' }}">
-                        <span class="icon">📜</span> Audit Logs
+                {{-- Monitoring --}}
+                <div>
+                    <div class="px-3 mb-2 text-[0.6rem] font-bold uppercase tracking-widest text-white/30">Monitoring</div>
+                    <a href="{{ route('admin.audit-logs') }}" class="sidebar-nav-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-[0.82rem] {{ request()->routeIs('admin.audit-logs') ? 'active bg-indigo-500/15 text-white' : 'text-white/60 hover:text-white' }}">
+                        <i class="bi bi-journal-text text-base w-5 text-center"></i>
+                        <span>Audit Logs</span>
+                    </a>
+                </div>
+
+                {{-- Settings --}}
+                <div>
+                    <div class="px-3 mb-2 text-[0.6rem] font-bold uppercase tracking-widest text-white/30">Settings</div>
+                    <a href="{{ route('admin.settings.commission.edit') }}" class="sidebar-nav-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-[0.82rem] {{ request()->routeIs('admin.settings.commission.edit') ? 'active bg-indigo-500/15 text-white' : 'text-white/60 hover:text-white' }}">
+                        <i class="bi bi-gear-fill text-base w-5 text-center"></i>
+                        <span>Commission Settings</span>
                     </a>
                 </div>
             </nav>
 
-            <div class="sidebar-footer">
-                <div class="sidebar-user-info">
-                    <div class="sidebar-user-avatar">
+            {{-- User Footer --}}
+            <div class="px-4 py-3.5 border-t border-white/10">
+                <div class="flex items-center gap-3">
+                    <div class="w-8 h-8 rounded-full bg-indigo-500/30 flex items-center justify-center text-white text-xs font-bold">
                         {{ strtoupper(substr(Auth::user()->name ?? 'A', 0, 2)) }}
                     </div>
-                    <div>
-                        <div class="sidebar-user-name">{{ Str::limit(Auth::user()->name, 18) }}</div>
-                        <div class="sidebar-user-role">System Administrator</div>
+                    <div class="flex-1 min-w-0">
+                        <div class="text-white text-[0.78rem] font-semibold truncate">{{ Str::limit(Auth::user()->name, 18) }}</div>
+                        <div class="text-white/40 text-[0.65rem]">Administrator</div>
                     </div>
+                    <form method="POST" action="{{ route('logout') }}" class="m-0">
+                        @csrf
+                        <button type="submit" class="text-white/30 hover:text-red-400 transition-colors" title="Logout">
+                            <i class="bi bi-box-arrow-right text-base"></i>
+                        </button>
+                    </form>
                 </div>
             </div>
         </aside>
 
-        {{-- Main --}}
-        <div class="main">
-            <header class="topbar">
-                <div class="topbar-left">
-                    <h1>@yield('title', 'Dashboard')</h1>
-                    <p>@yield('subtitle', '')</p>
-                </div>
-                <div class="topbar-right">
-                    <span>{{ Auth::user()->name }}</span>
-                    <form method="POST" action="{{ route('logout') }}" style="margin:0;">
-                        @csrf
-                        <button type="submit" class="btn-logout">Logout</button>
-                    </form>
+        {{-- ===== MAIN CONTENT ===== --}}
+        <div class="flex-1 lg:ml-64 flex flex-col min-h-screen">
+
+            {{-- Top Bar --}}
+            <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+                <div class="flex items-center justify-between px-4 lg:px-8 py-3">
+                    {{-- Left: Hamburger + Title --}}
+                    <div class="flex items-center gap-4">
+                        <button onclick="toggleSidebar()" class="lg:hidden p-2 -ml-2 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors">
+                            <i class="bi bi-list text-xl"></i>
+                        </button>
+                        <div>
+                            <h1 class="text-base font-bold text-slate-800 leading-tight">@yield('title', 'Dashboard')</h1>
+                            @hasSection('subtitle')
+                                <p class="text-xs text-slate-400 mt-0.5">@yield('subtitle')</p>
+                            @endif
+                        </div>
+                    </div>
+
+                    {{-- Right: Search + User --}}
+                    <div class="flex items-center gap-3">
+                        {{-- Search --}}
+                        <div class="hidden md:flex items-center bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5 gap-2 focus-within:border-indigo-300 focus-within:ring-2 focus-within:ring-indigo-100 transition-all">
+                            <i class="bi bi-search text-slate-400 text-sm"></i>
+                            <input type="text" placeholder="Search..." class="bg-transparent border-none outline-none text-sm text-slate-600 w-40 placeholder-slate-400">
+                        </div>
+
+                        {{-- Notification Bell --}}
+                        <a href="{{ route('admin.verification-queue') }}" class="relative p-2 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors">
+                            <i class="bi bi-bell text-lg"></i>
+                            @if($totalPending > 0)
+                                <span class="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full"></span>
+                            @endif
+                        </a>
+
+                        {{-- Separator --}}
+                        <div class="hidden md:block w-px h-6 bg-slate-200"></div>
+
+                        {{-- User Chip --}}
+                        <div class="hidden md:flex items-center gap-2.5">
+                            <div class="w-8 h-8 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white text-xs font-bold shadow-sm">
+                                {{ strtoupper(substr(Auth::user()->name ?? 'A', 0, 1)) }}
+                            </div>
+                            <div>
+                                <div class="text-sm font-semibold text-slate-700 leading-tight">{{ Str::limit(Auth::user()->name, 16) }}</div>
+                                <div class="text-[0.65rem] text-slate-400">Admin</div>
+                            </div>
+                        </div>
+
+                        {{-- Logout --}}
+                        <form method="POST" action="{{ route('logout') }}" class="m-0">
+                            @csrf
+                            <button type="submit" class="p-2 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 transition-colors" title="Logout">
+                                <i class="bi bi-box-arrow-right text-lg"></i>
+                            </button>
+                        </form>
+                    </div>
                 </div>
             </header>
 
-            <div class="content">
+            {{-- Content Area --}}
+            <main class="flex-1 p-4 lg:p-8">
+                {{-- Flash Messages --}}
                 @if(session('success'))
-                    <div class="alert alert-success">{{ session('success') }}</div>
+                    <div class="mb-4 flex items-center gap-3 bg-emerald-50 border border-emerald-200 text-emerald-700 px-4 py-3 rounded-xl text-sm font-medium animate-fade-in">
+                        <i class="bi bi-check-circle-fill text-emerald-500"></i>
+                        {{ session('success') }}
+                    </div>
                 @endif
                 @if(session('error'))
-                    <div class="alert alert-danger">{{ session('error') }}</div>
+                    <div class="mb-4 flex items-center gap-3 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl text-sm font-medium animate-fade-in">
+                        <i class="bi bi-exclamation-circle-fill text-red-500"></i>
+                        {{ session('error') }}
+                    </div>
                 @endif
                 @if($errors->any())
-                    <div class="alert alert-danger">
-                        <ul style="margin:0;padding-left:1.2rem;">
+                    <div class="mb-4 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl text-sm animate-fade-in">
+                        <ul class="list-disc ml-4 space-y-1">
                             @foreach($errors->all() as $error)
                                 <li>{{ $error }}</li>
                             @endforeach
@@ -474,9 +517,36 @@
                 @endif
 
                 @yield('content')
-            </div>
+            </main>
+
+            {{-- Footer --}}
+            <footer class="border-t border-slate-200 bg-white px-8 py-3">
+                <div class="flex items-center justify-between text-xs text-slate-400">
+                    <span>&copy; {{ date('Y') }} EduSetu. All rights reserved.</span>
+                    <span>Admin Panel v2.0</span>
+                </div>
+            </footer>
         </div>
     </div>
+
+    <script>
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebarOverlay');
+            sidebar.classList.toggle('-translate-x-full');
+            overlay.classList.toggle('hidden');
+        }
+
+        // Close sidebar on escape
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                const sidebar = document.getElementById('sidebar');
+                if (!sidebar.classList.contains('-translate-x-full') && window.innerWidth < 1024) {
+                    toggleSidebar();
+                }
+            }
+        });
+    </script>
 
     @yield('scripts')
 </body>

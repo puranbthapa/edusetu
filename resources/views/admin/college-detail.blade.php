@@ -52,7 +52,7 @@
     </div>
 </div>
 
-{{-- Stats --}}
+{{-- Stats & Commission --}}
 <div class="grid grid-3">
     <div class="stat-card" style="border-left: 3px solid #14b8a6;">
         <div class="stat-value">{{ $college->courses_count }}</div>
@@ -65,6 +65,20 @@
     <div class="stat-card" style="border-left: 3px solid #f59e0b;">
         <div class="stat-value">{{ $college->courses->count() }}</div>
         <div class="stat-label">All Courses (inc. inactive)</div>
+    </div>
+</div>
+
+{{-- Commission Summary --}}
+<div class="card" style="margin-bottom: 1.5rem;">
+    <div class="card-header"><h3 class="card-title">Default Commission Rate</h3></div>
+    <div class="card-body">
+        @php $defaultCommission = $college->defaultCommission; @endphp
+        @if($defaultCommission)
+            <span style="font-weight: 600; color: #14b8a6;">{{ $defaultCommission->getDisplayLabel() }}</span>
+            <span style="color: var(--gray-500);">({{ $defaultCommission->type === 'percentage' ? 'of tuition fee' : 'flat per application' }})</span>
+        @else
+            <span style="color: var(--gray-400);">No default commission set for this college.</span>
+        @endif
     </div>
 </div>
 
@@ -100,7 +114,7 @@
         @if($college->courses->count() > 0)
         <table class="table">
             <thead>
-                <tr><th>Course</th><th>Level</th><th>Duration</th><th>Fee</th><th>Status</th></tr>
+                <tr><th>Course</th><th>Level</th><th>Duration</th><th>Fee</th><th>Commission</th><th>Status</th></tr>
             </thead>
             <tbody>
                 @foreach($college->courses as $course)
@@ -112,6 +126,17 @@
                     <td>{{ ucfirst($course->level ?? 'N/A') }}</td>
                     <td>{{ $course->duration ?? 'N/A' }}</td>
                     <td>{{ $course->tuition_fee ? number_format($course->tuition_fee) : 'N/A' }}</td>
+                    <td>
+                        @php
+                            $commission = $course->commissionStructure ?: $college->defaultCommission;
+                        @endphp
+                        @if($commission)
+                            <span style="font-weight: 500; color: #0d9488;">{{ $commission->getDisplayLabel() }}</span>
+                            <span style="color: var(--gray-400); font-size: 0.8em;">{{ $commission->type === 'percentage' ? 'of fee' : 'flat' }}</span>
+                        @else
+                            <span style="color: var(--gray-400);">N/A</span>
+                        @endif
+                    </td>
                     <td>
                         <span class="badge badge-{{ $course->is_active ? 'success' : 'secondary' }} badge-dot">
                             {{ $course->is_active ? 'Active' : 'Inactive' }}

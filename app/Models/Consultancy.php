@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Str;
 
 class Consultancy extends Model
 {
@@ -13,14 +14,21 @@ class Consultancy extends Model
     protected $fillable = [
         'user_id',
         'company_name',
+        'slug',
         'registration_number',
         'phone',
         'email',
         'address',
         'city',
         'website',
+        'logo',
+        'thumbnail',
         'services_offered',
+        'description',
         'destination_countries',
+        'youtube_videos',
+        'documents',
+        'established_year',
         'verification_status',
         'verified_at',
         'verified_by',
@@ -29,8 +37,21 @@ class Consultancy extends Model
 
     protected $casts = [
         'destination_countries' => 'array',
+        'youtube_videos' => 'array',
+        'documents' => 'array',
         'verified_at' => 'datetime',
     ];
+
+    protected static function boot()
+    {
+        parent::boot();
+
+        static::creating(function ($consultancy) {
+            if (empty($consultancy->slug)) {
+                $consultancy->slug = Str::slug($consultancy->company_name);
+            }
+        });
+    }
 
     // Relationships
     public function user()
@@ -62,6 +83,11 @@ class Consultancy extends Model
     public function verifiedBy()
     {
         return $this->belongsTo(User::class, 'verified_by');
+    }
+
+    public function commissionPayments()
+    {
+        return $this->hasMany(CommissionPayment::class);
     }
 
     // Helper methods

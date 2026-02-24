@@ -52,6 +52,17 @@
         </div>
     </div>
 
+    {{-- Commission Alert --}}
+    @if(!$defaultStructure && $courses->count() > 0)
+    <div class="alert" style="background:#fffbeb;border:1px solid #fde68a;color:#92400e;padding:0.75rem 1rem;border-radius:8px;margin-bottom:1.25rem;display:flex;align-items:center;gap:0.75rem;">
+        <span style="font-size:1.2rem;">💡</span>
+        <div style="flex:1;">
+            <strong>No commission structure set.</strong> Consultancy partners won't see earning potential for your courses.
+            <a href="{{ route('college.commissions') }}" style="color:#b45309;font-weight:600;text-decoration:underline;margin-left:0.25rem;">Set up commissions →</a>
+        </div>
+    </div>
+    @endif
+
     {{-- Add New Course --}}
     <div class="card" id="add-course">
         <div class="card-header" style="cursor:pointer;" onclick="toggleForm()">
@@ -142,6 +153,7 @@
                                 <th>Level</th>
                                 <th>Duration</th>
                                 <th>Tuition Fee</th>
+                                <th>Commission</th>
                                 <th>Seats</th>
                                 <th>Status</th>
                                 <th style="text-align:right;">Actions</th>
@@ -172,6 +184,15 @@
                                     <td style="font-size:0.85rem;">{{ $course->duration }}</td>
                                     <td>
                                         <span style="font-weight:600;color:var(--gray-800);">{{ $course->currency ?? 'NPR' }} {{ number_format($course->tuition_fee, 2) }}</span>
+                                    </td>
+                                    <td>
+                                        @if(isset($courseCommissions[$course->id]))
+                                            @php $comm = $courseCommissions[$course->id]; @endphp
+                                            <div style="font-weight:600;color:#059669;">{{ $course->currency ?? 'NPR' }} {{ number_format($comm['amount']) }}</div>
+                                            <div style="font-size:0.68rem;color:var(--gray-400);">{{ $comm['display'] }} {{ $comm['is_default'] ? '(default)' : '(custom)' }}</div>
+                                        @else
+                                            <span style="color:var(--gray-300);font-size:0.82rem;">Not set</span>
+                                        @endif
                                     </td>
                                     <td>
                                         <span style="font-weight:600;font-size:1rem;color:{{ $course->available_seats > 10 ? 'var(--success)' : ($course->available_seats > 0 ? 'var(--warning)' : 'var(--danger)') }};">{{ $course->available_seats }}</span>

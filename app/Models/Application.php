@@ -105,6 +105,11 @@ class Application extends Model
         return $this->hasMany(ApplicationDocument::class);
     }
 
+    public function commissionPayment()
+    {
+        return $this->hasOne(CommissionPayment::class);
+    }
+
     // Scopes
     public function scopeByStatus($query, $status)
     {

@@ -6,6 +6,7 @@ use App\Models\Application;
 use App\Models\ConsultancyStudentLink;
 use App\Models\Student;
 use App\Models\AuditLog;
+use App\Services\CommissionService;
 use Illuminate\Support\Facades\DB;
 use Exception;
 
@@ -103,6 +104,12 @@ class ApplicationService
                 ['status' => $oldStatus], 
                 ['status' => $newStatus]
             );
+
+            // Auto-generate commission payment when reaching qualifying status
+            if (in_array($newStatus, ['fees_paid', 'registered']) && !in_array($oldStatus, ['fees_paid', 'registered'])) {
+                $commissionService = app(CommissionService::class);
+                $commissionService->generateCommissionPayment($application->fresh()->load('course'));
+            }
 
             DB::commit();
             return $application->fresh();

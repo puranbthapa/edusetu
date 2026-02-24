@@ -444,6 +444,24 @@
                         <span class="icon">🏛️</span> Browse Colleges
                     </a>
                 </div>
+
+                <div class="sidebar-section">
+                    <div class="sidebar-section-title">Earnings</div>
+                    <a href="{{ route('consultancy.commissions') }}" class="sidebar-link {{ request()->routeIs('consultancy.commissions') ? 'active' : '' }}">
+                        <span class="icon">💰</span> Commissions
+                        @php $pendingEarnings = \App\Models\CommissionPayment::where('consultancy_id', $consultancy->id ?? 0)->whereIn('status', ['pending','approved'])->count(); @endphp
+                        @if($pendingEarnings > 0)
+                            <span class="badge-count" style="background:var(--success);">{{ $pendingEarnings }}</span>
+                        @endif
+                    </a>
+                </div>
+
+                <div class="sidebar-section">
+                    <div class="sidebar-section-title">Settings</div>
+                    <a href="{{ route('consultancy.profile') }}" class="sidebar-link {{ request()->routeIs('consultancy.profile') ? 'active' : '' }}">
+                        <span class="icon">⚙️</span> Profile Settings
+                    </a>
+                </div>
             </nav>
 
             <div class="sidebar-footer">
